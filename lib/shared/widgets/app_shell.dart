@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/constants/app_breakpoints.dart';
+import '../../core/theme/app_colors.dart';
+import 'floating_sidebar.dart';
+import 'silk_background.dart';
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.path, required this.child});
+
+  final String path;
+  final Widget child;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  bool _paused = false;
+  bool _silkAvailable = false;
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.path != '/') _silkAvailable = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final home = widget.path == '/';
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth < AppBreakpoints.navigationRail ||
+            constraints.maxHeight < 430;
+        return Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (home)
+                SilkBackground(
+                  animate: !_paused && !reducedMotion,
+                  onAvailable: () => setState(() => _silkAvailable = true),
+                  child: _page(home, compact, reducedMotion),
+                )
+              else
+                _page(home, compact, reducedMotion),
+              if (!compact)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 20),
+                      child: FloatingSidebar(path: widget.path, compact: false),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          bottomNavigationBar: compact
+              ? SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                  child: FloatingSidebar(path: widget.path, compact: true),
+                )
+              : null,
+        );
+      },
+    );
+  }
+
+  Widget _page(bool home, bool compact, bool reducedMotion) => SafeArea(
+    child: Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 16 : 30,
+            vertical: 8,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: () => context.go('/'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.text),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.code_rounded, color: AppColors.accent, size: 21),
+                    SizedBox(width: 8),
+                    Text(
+                      'Codess Cafe',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (home && _silkAvailable && !reducedMotion)
+                IconButton(
+                  tooltip: _paused
+                      ? 'Resume background motion'
+                      : 'Pause background motion',
+                  color: AppColors.muted,
+                  onPressed: () => setState(() => _paused = !_paused),
+                  icon: Icon(
+                    _paused ? Icons.play_arrow_outlined : Icons.pause_rounded,
+                    size: 20,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(left: compact ? 0 : 80),
+            child: widget.child,
+          ),
+        ),
+      ],
+    ),
+  );
+}
