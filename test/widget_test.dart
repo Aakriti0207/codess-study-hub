@@ -1,5 +1,6 @@
 import 'package:codess_study_hub/app/app.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _openHome(WidgetTester tester, Size size) async {
@@ -15,72 +16,105 @@ Future<void> _openHome(WidgetTester tester, Size size) async {
 }
 
 void main() {
-  testWidgets('Desktop search validates and resolves a typed alias', (
-    tester,
-  ) async {
-    await _openHome(tester, const Size(1366, 800));
-    expect(
-      find.text('Less searching.\nMore studying.', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('Enter a subject.'), findsNothing);
-    await tester.tap(find.byTooltip('Search subjects'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a subject.'), findsOneWidget);
+  testWidgets(
+    'Homepage autocomplete overlays the layout and opens the keyboard selection',
+    (tester) async {
+      await _openHome(tester, const Size(1366, 800));
+      final hero = find.text(
+        'Less searching.\nMore studying.',
+        findRichText: true,
+      );
+      final explore = find.text('Explore subjects');
+      final search = find.byType(TextField);
+      final before = tester.getTopLeft(explore);
 
-    await tester.enterText(find.byType(TextFormField), '  sQL  ');
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a subject.'), findsNothing);
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pumpAndSettle();
-    expect(find.text('Results for “sQL”'), findsOneWidget);
-    expect(find.text('Database Management Systems'), findsOneWidget);
-  });
+      await tester.enterText(search, '  sQL  ');
+      await tester.pumpAndSettle();
+      expect(find.text('Database Management Systems'), findsOneWidget);
+      expect(find.text('DBMS · DTU'), findsOneWidget);
+      expect(tester.getTopLeft(explore), before);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('DBMS · DTU'), findsNothing);
 
-  testWidgets('Popular search navigates on compact screens', (tester) async {
-    await _openHome(tester, const Size(320, 740));
-    await tester.ensureVisible(find.text('OS'));
-    await tester.tap(find.text('OS'));
-    await tester.pumpAndSettle();
-    expect(find.text('Operating Systems'), findsOneWidget);
-  });
+      await tester.enterText(search, 'unknown subject');
+      await tester.pumpAndSettle();
+      expect(find.text('No subjects match your search.'), findsOneWidget);
+      await tester.tap(hero);
+      await tester.pumpAndSettle();
+      expect(find.text('No subjects match your search.'), findsNothing);
+
+      await tester.enterText(search, 'DAA');
+      await tester.pumpAndSettle();
+      expect(find.text('DAA · DTU'), findsOneWidget);
+      expect(find.text('DAA · NSUT'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('NSUT · Computer Science · Semester 4 · DAA'),
+        findsWidgets,
+      );
+      expect(find.text('Lab'), findsOneWidget);
+      expect(find.text('Search results'), findsNothing);
+    },
+  );
 
   testWidgets(
-    'College browsing resets the branch and preserves selected filters',
+    'Popular chips populate suggestions and open the selected subject on compact screens',
+    (tester) async {
+      await _openHome(tester, const Size(320, 740));
+      final chip = find.widgetWithText(ActionChip, 'OS');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(find.text('OS · IGDTUW').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('OS · IGDTUW'));
+      await tester.pumpAndSettle();
+      expect(
+        find
+            .text('IGDTUW · Information Technology · Semester 5 · OS')
+            .hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Close assistant').hitTestable(), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'College filters reset the branch and show offerings directly on the homepage',
     (tester) async {
       await _openHome(tester, const Size(850, 900));
-      expect(find.text('Required'), findsNothing);
 
       Future<void> choose(int fieldIndex, String option) async {
         final field = find.byIcon(Icons.expand_more_rounded).at(fieldIndex);
         await tester.ensureVisible(field);
-        await tester.tap(field, warnIfMissed: true);
+        await tester.tap(field);
         await tester.pumpAndSettle();
         await tester.tap(find.text(option).last);
         await tester.pumpAndSettle();
       }
 
       await choose(0, 'DTU');
-      expect(find.text('Required'), findsNothing);
       await choose(1, 'Mechanical');
       await choose(0, 'IIIT Delhi');
       expect(find.text('Select branch'), findsOneWidget);
-      expect(find.text('Required'), findsNothing);
       final explore = find.widgetWithText(OutlinedButton, 'Explore subjects');
       await tester.ensureVisible(explore);
       await tester.tap(explore);
       await tester.pumpAndSettle();
       expect(find.text('Required'), findsNWidgets(2));
-      await choose(1, 'Computer Science and AI');
-      expect(find.text('Required'), findsOneWidget);
-      await choose(2, '8');
+      await choose(1, 'Computer Science');
+      await choose(2, '5');
       expect(find.text('Required'), findsNothing);
-      await tester.ensureVisible(explore);
-      await tester.tap(explore);
+      expect(find.text('CN · IIIT Delhi').hitTestable(), findsOneWidget);
+      expect(find.text('Browse subjects'), findsNothing);
+      await tester.tap(find.text('CN · IIIT Delhi'));
       await tester.pumpAndSettle();
       expect(
-        find.text('IIIT Delhi · Computer Science and AI · Semester 8'),
-        findsOneWidget,
+        find.text('IIIT Delhi · Computer Science · Semester 5 · CN'),
+        findsWidgets,
       );
     },
   );
