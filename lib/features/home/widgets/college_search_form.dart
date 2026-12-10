@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/mock/academic_catalog.dart';
+import '../../../data/repositories/academic_repository.dart';
+import '../../../shared/widgets/subject_results_dropdown.dart';
 
 class CollegeSearchForm extends StatefulWidget {
   const CollegeSearchForm({super.key});
@@ -15,6 +17,8 @@ class CollegeSearchForm extends StatefulWidget {
 class _CollegeSearchFormState extends State<CollegeSearchForm> {
   final _form = GlobalKey<FormState>();
   final _branchField = GlobalKey<FormFieldState<String>>();
+  final _results = OverlayPortalController();
+  final _tapGroup = Object();
   String? _institution;
   String? _branch;
   int? _semester;
@@ -22,16 +26,15 @@ class _CollegeSearchFormState extends State<CollegeSearchForm> {
   void _explore() {
     if (!_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    context.go(
-      Uri(
-        path: '/search',
-        queryParameters: {
-          'institution': _institution!,
-          'branch': _branch!,
-          'semester': _semester.toString(),
-        },
-      ).toString(),
-    );
+    _results.show();
+  }
+
+  void _refreshResults() {
+    if (_institution != null && _branch != null && _semester != null) {
+      _results.show();
+    } else {
+      _results.hide();
+    }
   }
 
   DropdownButtonFormField<T> _dropdown<T>({
@@ -85,14 +88,20 @@ class _CollegeSearchFormState extends State<CollegeSearchForm> {
           values: institutions[_institution] ?? const [],
           value: _branch,
           enabled: _institution != null,
-          onChanged: (value) => setState(() => _branch = value),
+          onChanged: (value) {
+            setState(() => _branch = value);
+            _refreshResults();
+          },
         );
         final semester = _dropdown<int>(
           label: 'Semester',
           hint: 'Select semester',
           values: List.generate(8, (index) => index + 1),
           value: _semester,
-          onChanged: (value) => setState(() => _semester = value),
+          onChanged: (value) {
+            setState(() => _semester = value);
+            _refreshResults();
+          },
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,6 +118,7 @@ class _CollegeSearchFormState extends State<CollegeSearchForm> {
                   _branch = null;
                 });
                 _branchField.currentState?.didChange(null);
+                _refreshResults();
               },
             ),
             const SizedBox(height: 17),
@@ -126,23 +136,37 @@ class _CollegeSearchFormState extends State<CollegeSearchForm> {
                 ],
               ),
             const SizedBox(height: 19),
-            OutlinedButton(
-              onPressed: _explore,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.text,
-                backgroundColor: AppColors.elevated,
-                minimumSize: const Size.fromHeight(48),
-                side: const BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            SubjectResultsDropdown(
+              controller: _results,
+              tapGroup: _tapGroup,
+              results:
+                  _institution == null || _branch == null || _semester == null
+                  ? const []
+                  : browseOfferings(_institution!, _branch!, _semester!),
+              emptyMessage: 'No subject offerings for this institution, branch and semester.',
+              onDismiss: _results.hide,
+              onSelect: (offering) {
+                _results.hide();
+                context.push('/subjects/${offering.id}');
+              },
+              child: OutlinedButton(
+                onPressed: _explore,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.text,
+                  backgroundColor: AppColors.elevated,
+                  minimumSize: const Size.fromHeight(48),
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-              ),
-              child: const Row(
-                children: [
-                  Expanded(child: Text('Explore subjects')),
-                  SizedBox(width: 10),
-                  Icon(Icons.arrow_forward_rounded, size: 18),
-                ],
+                child: const Row(
+                  children: [
+                    Expanded(child: Text('Explore subjects')),
+                    SizedBox(width: 10),
+                    Icon(Icons.arrow_forward_rounded, size: 18),
+                  ],
+                ),
               ),
             ),
           ],

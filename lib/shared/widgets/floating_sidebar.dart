@@ -5,11 +5,10 @@ import '../../core/theme/app_colors.dart';
 
 const navigationDestinations = [
   (path: '/', label: 'Home', icon: Icons.home_outlined),
-  (path: '/search', label: 'Search', icon: Icons.search_rounded),
-  (path: '/subjects', label: 'Subjects', icon: Icons.menu_book_outlined),
+
   (
     path: '/ai-assistant',
-    label: 'AI assistant',
+    label: 'AI Assistant',
     icon: Icons.chat_bubble_outline_rounded,
   ),
   (

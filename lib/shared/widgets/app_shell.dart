@@ -5,6 +5,7 @@ import '../../core/constants/app_breakpoints.dart';
 import '../../core/theme/app_colors.dart';
 import 'floating_sidebar.dart';
 import 'silk_background.dart';
+import 'subject_search_field.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.path, required this.child});
@@ -100,6 +101,15 @@ class _AppShellState extends State<AppShell> {
                   ],
                 ),
               ),
+              if (!home) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 312),
+                    child: const SubjectSearchField(),
+                  ),
+                ),
+              ],
               if (home && _silkAvailable && !reducedMotion)
                 IconButton(
                   tooltip: _paused

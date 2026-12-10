@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/mock/academic_catalog.dart';
+
 import '../../../data/repositories/academic_repository.dart';
 
 class SearchScreen extends StatelessWidget {
@@ -23,9 +24,9 @@ class SearchScreen extends StatelessWidget {
         semester >= 1 &&
         semester <= 8;
     final results = query.isNotEmpty
-        ? searchSubjects(query)
+        ? searchOfferings(query)
         : browsing
-        ? subjects
+        ? browseOfferings(institution!, branch!, semester)
         : const [];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -66,15 +67,22 @@ class SearchScreen extends StatelessWidget {
               if (results.isEmpty)
                 Text(
                   query.isEmpty
-                      ? 'Choose a subject or college on the homepage.'
+                      ? (browsing
+                            ? 'No mock offerings are available for these filters.'
+                            : 'Choose a subject or college on the homepage.')
                       : 'No subjects matched your search.',
                 ),
-              for (final subject in results)
+              for (final offering in results)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.menu_book_outlined),
-                  title: Text(subject.title),
-                  subtitle: Text(subject.code),
+                  title: Text(offering.subject.title),
+                  subtitle: Text(
+                    '${offering.subject.code} · ${offering.institution} · '
+                    '${offering.branch} · Semester ${offering.semester}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/subjects/${offering.id}'),
                 ),
             ],
           ),

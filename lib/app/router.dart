@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_typography.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/search/screens/search_screen.dart';
+import '../features/subjects/screens/subject_workspace.dart';
+import '../data/mock/subject_offerings.dart';
 import '../shared/widgets/app_shell.dart';
 import '../shared/widgets/floating_sidebar.dart';
 
@@ -19,7 +21,19 @@ GoRouter createRouter() => GoRouter(
           builder: (context, state) =>
               SearchScreen(filters: state.uri.queryParameters),
         ),
-        for (final destination in navigationDestinations.skip(2))
+        GoRoute(
+          path: '/subjects/:offeringId',
+          builder: (context, state) {
+            final id = state.pathParameters['offeringId'];
+            final offering = subjectOfferings
+                .where((item) => item.id == id)
+                .firstOrNull;
+            return offering == null
+                ? const _Placeholder(title: 'Subject offering unavailable')
+                : SubjectWorkspace(key: ValueKey(id), offering: offering);
+          },
+        ),
+        for (final destination in navigationDestinations.skip(1))
           GoRoute(
             path: destination.path,
             builder: (context, state) => _Placeholder(title: destination.label),
