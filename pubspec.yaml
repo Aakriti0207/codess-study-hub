@@ -34,6 +34,8 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  google_fonts: ^9.0.0
+  go_router: ^18.2.0
 
 dev_dependencies:
   flutter_test:
@@ -87,3 +89,20 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+  shaders:
+    - shaders/silk_mesh.frag
+
+  assets:
+    - assets/fonts/Geist-OFL.txt
+    - assets/fonts/InstrumentSerif-OFL.txt
+
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist.ttf
+    - family: Instrument Serif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic
