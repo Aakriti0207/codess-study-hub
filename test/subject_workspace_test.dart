@@ -1,6 +1,7 @@
 import 'package:codess_study_hub/app/router.dart';
 import 'package:codess_study_hub/core/theme/app_theme.dart';
 import 'package:codess_study_hub/data/mock/subject_offerings.dart';
+import 'package:codess_study_hub/shared/widgets/resources/resource_grid.dart';
 import 'package:codess_study_hub/shared/widgets/subject_search_field.dart';
 import 'package:codess_study_hub/shared/widgets/tubelight_tab_bar.dart';
 import 'package:flutter/material.dart';
@@ -131,8 +132,9 @@ void main() {
     expect(find.text(offering.syllabus[1]), findsOneWidget);
 
     await _tap(tester, find.text('Notes'));
-    expect(find.text('UNIT I notes'), findsOneWidget);
-    await _tap(tester, find.text('UNIT I notes'));
+    expect(find.byType(ResourceGrid), findsOneWidget);
+    expect(find.text('Unit 1 Complete'), findsOneWidget);
+    await _tap(tester, find.text('Unit 1 Complete'));
     expect(find.textContaining('Illustrative mock resource'), findsOneWidget);
     await _tap(tester, find.text('Close'));
     final notesTab = tester.widget<TextButton>(
@@ -142,7 +144,8 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(find.text('2025 mid-semester paper'), findsOneWidget);
+    expect(find.byType(ResourceGrid), findsOneWidget);
+    expect(find.text('Mid Semester Question Paper'), findsOneWidget);
     await _tap(tester, find.text('Syllabus'));
     expect(find.text(offering.syllabus[0]), findsOneWidget);
     expect(find.text(offering.syllabus[1]), findsOneWidget);
@@ -204,7 +207,8 @@ void main() {
       await tester.drag(tabs, const Offset(-160, 0), warnIfMissed: true);
       await tester.pumpAndSettle();
       await _tap(tester, lab);
-      expect(find.text('Build a relational schema'), findsOneWidget);
+      expect(find.byType(ResourceGrid), findsOneWidget);
+      expect(find.text('Complete DBMS Practical File'), findsOneWidget);
       await _tap(tester, find.byTooltip('Open mock AI assistant'));
       expect(find.text('AI Assistant · Mock'), findsOneWidget);
       expect(find.text('Try a prompt for Lab'), findsOneWidget);
