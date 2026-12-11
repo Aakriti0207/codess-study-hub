@@ -29,4 +29,9 @@ class SubjectOffering {
   final int semester;
   final List<String> syllabus;
   final bool hasLab;
+
+  String unitId(int index) => '$id-unit-${index + 1}';
+
+  bool containsUnit(String unitId) =>
+      syllabus.asMap().keys.any((index) => this.unitId(index) == unitId);
 }

@@ -26,4 +26,7 @@ class AcademicResource {
   final int? examinationYear;
   final String? examinationType;
   final String? adminTag;
+
+  String get fixtureFileId => '$id-pdf';
+  int get fixturePageCount => 2;
 }

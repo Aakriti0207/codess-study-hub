@@ -407,6 +407,8 @@ class _ReaderWorkspaceState extends State<ReaderWorkspace> {
                             section: 'this PDF',
                             documentTitle: widget.resource.title,
                             resourceId: widget.resource.id,
+                            courseId: widget.offering.id,
+                            resourceFileId: widget.resource.fixtureFileId,
                             pageNumber: _page,
                             prompts: const [
                               'Summarize this document',

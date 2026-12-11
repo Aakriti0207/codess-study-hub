@@ -194,6 +194,7 @@ class _SubjectWorkspaceState extends State<SubjectWorkspace> {
             ContextualAssistant(
               desktop: desktop,
               subject: offering.subject.title,
+              courseId: offering.id,
               academicContext: academicContext,
               section: active.label,
               prompts: _prompts,

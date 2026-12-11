@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/repositories/saved_resource_repository.dart';
+import '../../data/repositories/ai_repository.dart';
+import '../../data/repositories/contribution_repository.dart';
+import '../../data/repositories/profile_repository.dart';
 
 import 'mock_auth.dart';
 
@@ -22,6 +25,16 @@ class SavedSession extends StatefulWidget {
 class SavedSessionState extends State<SavedSession> {
   late final _preferences = SharedPreferences.getInstance();
   late final auth = MockAuth(_preferences);
+  late final ContributionRepository contributions = MockContributionRepository(
+    _preferences,
+    () => auth.userId,
+  );
+  late final ProfileRepository profiles = MockProfileRepository(
+    _preferences,
+    () => auth.userId,
+    contributions,
+  );
+  late final ai = MockAIRepository(() => auth.userId);
   late final SavedResourceRepository repository = MockSavedResourceRepository(
     _preferences,
   );
@@ -49,9 +62,10 @@ class SavedSessionState extends State<SavedSession> {
 
   Future<void> _refresh() async {
     final user = auth.userId;
+    if (user == null && mounted) setState(() => savedIds = {});
     try {
       final ids = user == null ? <String>{} : await repository.read(user);
-      if (mounted) setState(() => savedIds = ids);
+      if (mounted && auth.userId == user) setState(() => savedIds = ids);
     } catch (_) {
       if (mounted) setState(() => unavailable = true);
     }
@@ -59,6 +73,7 @@ class SavedSessionState extends State<SavedSession> {
 
   @override
   void dispose() {
+    ai.dispose();
     auth.dispose();
     repository.dispose();
     super.dispose();

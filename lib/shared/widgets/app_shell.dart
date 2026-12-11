@@ -37,6 +37,9 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final home = widget.path == '/';
+    final typingInAssistant =
+        widget.path == '/ai-assistant' &&
+        MediaQuery.viewInsetsOf(context).bottom > 0;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -59,7 +62,13 @@ class _AppShellState extends State<AppShell> {
                   ),
                 )
               else
-                _page(home, compact, reducedMotion, constraints.maxWidth),
+                _page(
+                  home,
+                  compact,
+                  reducedMotion,
+                  constraints.maxWidth,
+                  hideHeader: typingInAssistant,
+                ),
               if (!compact && !widget.fullscreen)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -72,7 +81,8 @@ class _AppShellState extends State<AppShell> {
                 ),
             ],
           ),
-          bottomNavigationBar: compact && !widget.fullscreen
+          bottomNavigationBar:
+              compact && !widget.fullscreen && !typingInAssistant
               ? SafeArea(
                   top: false,
                   minimum: const EdgeInsets.fromLTRB(10, 4, 10, 8),
@@ -84,87 +94,90 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _page(bool home, bool compact, bool reducedMotion, double width) =>
-      SafeArea(
-        child: Column(
-          children: [
-            if (!widget.fullscreen)
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 16 : 30,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: compact ? width * .49 : 300,
-                      ),
-                      child: TextButton(
-                        onPressed: () => context.go('/'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.text,
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.code_rounded,
-                              color: AppColors.accent,
-                              size: 21,
-                            ),
-                            SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                'Codess Cafe',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (!home) ...[
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 312),
-                          child: const SubjectSearchField(),
-                        ),
-                      ),
-                    ],
-                    if (home && _silkAvailable && !reducedMotion)
-                      IconButton(
-                        tooltip: _paused
-                            ? 'Resume background motion'
-                            : 'Pause background motion',
-                        color: AppColors.muted,
-                        onPressed: () => setState(() => _paused = !_paused),
-                        icon: Icon(
-                          _paused
-                              ? Icons.play_arrow_outlined
-                              : Icons.pause_rounded,
-                          size: 20,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: compact || widget.fullscreen ? 0 : 80,
-                ),
-                child: widget.child,
-              ),
+  Widget _page(
+    bool home,
+    bool compact,
+    bool reducedMotion,
+    double width, {
+    bool hideHeader = false,
+  }) => SafeArea(
+    child: Column(
+      children: [
+        if (!widget.fullscreen && !hideHeader)
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 16 : 30,
+              vertical: 8,
             ),
-          ],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: compact ? width * .49 : 300,
+                  ),
+                  child: TextButton(
+                    onPressed: () => context.go('/'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.text,
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.code_rounded,
+                          color: AppColors.accent,
+                          size: 21,
+                        ),
+                        SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Codess Cafe',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!home) ...[
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 312),
+                      child: const SubjectSearchField(),
+                    ),
+                  ),
+                ],
+                if (home && _silkAvailable && !reducedMotion)
+                  IconButton(
+                    tooltip: _paused
+                        ? 'Resume background motion'
+                        : 'Pause background motion',
+                    color: AppColors.muted,
+                    onPressed: () => setState(() => _paused = !_paused),
+                    icon: Icon(
+                      _paused ? Icons.play_arrow_outlined : Icons.pause_rounded,
+                      size: 20,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: compact || widget.fullscreen ? 0 : 80,
+            ),
+            child: widget.child,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }

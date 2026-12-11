@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_typography.dart';
 import '../data/models/subject_offering.dart';
 import '../data/repositories/resource_repository.dart';
+import '../features/ai/ai_assistant_page.dart';
+import '../features/contributions/contribution_page.dart';
+import '../features/profile/profile_page.dart';
 import '../features/reader/pdf_document.dart';
 import '../features/reader/reader_workspace.dart';
 import '../features/saved/saved_resources_page.dart';
@@ -12,7 +15,6 @@ import '../features/search/screens/search_screen.dart';
 import '../features/subjects/screens/subject_workspace.dart';
 import '../data/repositories/academic_repository.dart';
 import '../shared/widgets/app_shell.dart';
-import '../shared/widgets/floating_sidebar.dart';
 
 GoRouter createRouter({PdfSource pdfSource = bundledPdf}) => GoRouter(
   routes: [
@@ -56,14 +58,15 @@ GoRouter createRouter({PdfSource pdfSource = bundledPdf}) => GoRouter(
           path: '/saved',
           builder: (context, state) => const SavedResourcesPage(),
         ),
-        for (final destination
-            in navigationDestinations
-                .skip(1)
-                .where((item) => item.path != '/saved'))
-          GoRoute(
-            path: destination.path,
-            builder: (context, state) => _Placeholder(title: destination.label),
-          ),
+        GoRoute(
+          path: '/contributions',
+          builder: (_, _) => const ContributionPage(),
+        ),
+        GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+        GoRoute(
+          path: '/ai-assistant',
+          builder: (_, _) => const AIAssistantPage(),
+        ),
         GoRoute(
           path: '/reader/:resourceId',
           builder: (context, state) {

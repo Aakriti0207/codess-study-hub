@@ -24,6 +24,14 @@ class MockAuth extends ChangeNotifier {
     _userId = _demoUser;
     if (hasListeners) notifyListeners();
   }
+
+  Future<void> signOut() async {
+    if (!await (await _preferences).remove(_sessionKey)) {
+      throw StateError('Could not clear session');
+    }
+    _userId = null;
+    if (hasListeners) notifyListeners();
+  }
 }
 
 Future<bool> showMockLogin(BuildContext context, MockAuth auth) async =>
@@ -71,7 +79,7 @@ class _LoginDialogState extends State<_LoginDialog> {
       content: Text(
         _error
             ? 'The demo session could not be saved. Try again.'
-            : 'Continue with the demo account to save PDFs on this device.',
+            : 'Continue with the demo student account on this device.',
       ),
       actions: [
         TextButton(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -5,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../data/repositories/ai_repository.dart';
+import '../../saved/saved_session.dart';
 
 class ContextualAssistant extends StatefulWidget {
   const ContextualAssistant({
@@ -17,6 +20,8 @@ class ContextualAssistant extends StatefulWidget {
     this.initiallyOpen,
     this.documentTitle,
     this.resourceId,
+    this.courseId,
+    this.resourceFileId,
     this.pageNumber,
   });
 
@@ -28,6 +33,8 @@ class ContextualAssistant extends StatefulWidget {
   final bool? initiallyOpen;
   final String? documentTitle;
   final String? resourceId;
+  final String? courseId;
+  final String? resourceFileId;
   final int? pageNumber;
 
   @override
@@ -60,7 +67,9 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
   final _input = TextEditingController();
   final _conversation = ScrollController();
   final _launcherFocus = FocusNode();
-  final _messages = <({String prompt, String context})>[];
+  final _messages = <({String prompt, String answer})>[];
+  final _responseTimers = <Timer>{};
+  String? _sessionId;
   Rect? _window;
   Rect? _gestureWindow;
   Offset? _gestureOrigin;
@@ -68,6 +77,9 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
 
   @override
   void dispose() {
+    for (final timer in _responseTimers) {
+      timer.cancel();
+    }
     _input.dispose();
     _conversation.dispose();
     _launcherFocus.dispose();
@@ -80,8 +92,60 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
     final promptContext = widget.documentTitle == null
         ? '${widget.section} for ${widget.subject}'
         : '${widget.documentTitle}, page ${widget.pageNumber}';
-    setState(() => _messages.add((prompt: prompt, context: promptContext)));
+    final session = SavedSession.maybeOf(context);
+    final user = session?.auth.userId;
+    if (session == null || user == null) {
+      _addMessage(prompt, MockAIRepository.preview(promptContext));
+    } else {
+      final fileId = widget.resourceFileId;
+      final action = switch (prompt) {
+        'Summarize this document' when fileId != null => AIAction.summarizePdf,
+        'Explain this page' when fileId != null => AIAction.explainPage,
+        'Generate practice questions' => AIAction.practiceQuestions,
+        'Create short revision notes' => AIAction.revisionNotes,
+        _ => AIAction.ask,
+      };
+      try {
+        final job = session.ai.request(
+          AIRequest(
+            prompt: prompt,
+            action: action,
+            context: AIContext(
+              courseId: widget.courseId,
+              resourceFileId: fileId,
+              pageNumber: fileId == null ? null : widget.pageNumber,
+            ),
+            sessionId: _sessionId,
+          ),
+        );
+        _sessionId = job.sessionId;
+        final index = _messages.length;
+        _addMessage(prompt, 'Preparing a simulated reply…');
+        late final Timer timer;
+        timer = Timer(const Duration(milliseconds: 500), () {
+          _responseTimers.remove(timer);
+          if (!mounted || session.auth.userId != user) return;
+          final result = session.ai.getJob(job.id);
+          setState(
+            () => _messages[index] = (
+              prompt: prompt,
+              answer:
+                  result?.answer ?? 'The simulated response is unavailable.',
+            ),
+          );
+        });
+        _responseTimers.add(timer);
+      } on FormatException catch (error) {
+        _addMessage(prompt, error.message);
+      } on StateError {
+        _addMessage(prompt, 'The simulated response is unavailable.');
+      }
+    }
     _input.clear();
+  }
+
+  void _addMessage(String prompt, String answer) {
+    setState(() => _messages.add((prompt: prompt, answer: answer)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_conversation.hasClients) return;
       final bottom = _conversation.position.maxScrollExtent;
@@ -459,7 +523,7 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
                         ),
                         const SizedBox(height: 8),
                         SelectableText(
-                          'Mock reply · This demo recorded your prompt for ${message.context}.',
+                          message.answer,
                           style: const TextStyle(
                             color: AppColors.muted,
                             height: 1.45,
