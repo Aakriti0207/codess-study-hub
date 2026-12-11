@@ -17,6 +17,7 @@ import 'pdf_viewport.dart';
 import 'pdf_thumbnails.dart';
 import 'reader_path.dart';
 import 'reader_resources.dart';
+import '../saved/saved_session.dart';
 
 class ReaderWorkspace extends StatefulWidget {
   const ReaderWorkspace({
@@ -162,12 +163,26 @@ class _ReaderWorkspaceState extends State<ReaderWorkspace> {
   Future<void> _download() async {
     final resource = widget.resource;
     try {
-      final data = await rootBundle.load(resource.documentReference);
+      late final Uint8List bytes;
+      if (resource.documentReference.startsWith('contribution:')) {
+        final contributionId = resource.documentReference.substring(
+          'contribution:'.length,
+        );
+        final uploaded = SavedSession.maybeOf(context)?.contributions
+            .pdfBytesForContribution(contributionId);
+        if (uploaded == null) {
+          throw StateError('The submitted PDF is unavailable on this device.');
+        }
+        bytes = uploaded;
+      } else {
+        final data = await rootBundle.load(resource.documentReference);
+        bytes = Uint8List.sublistView(data);
+      }
       await FileSaver.instance.saveAs(
         name: resource.id,
         fileExtension: 'pdf',
         mimeType: MimeType.pdf,
-        bytes: Uint8List.sublistView(data),
+        bytes: bytes,
       );
     } catch (_) {
       if (mounted) {
@@ -176,6 +191,99 @@ class _ReaderWorkspaceState extends State<ReaderWorkspace> {
         );
       }
     }
+  }
+
+  Future<void> _reportResource() async {
+    var reason = 'other';
+    final description = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final session = SavedSession.maybeOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: const Text('Report this resource'),
+          content: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: reason,
+                  decoration: const InputDecoration(labelText: 'Reason'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'copyright',
+                      child: Text('Copyright concern'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'incorrect_mapping',
+                      child: Text('Incorrect course mapping'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'duplicate',
+                      child: Text('Duplicate resource'),
+                    ),
+                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) update(() => reason = value);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: description,
+                  autofocus: true,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Describe the issue',
+                  ),
+                  validator: (value) => (value ?? '').trim().isEmpty
+                      ? 'Enter a short description.'
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) {
+                  Navigator.pop(context, true);
+                }
+              },
+              child: const Text('Submit report'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (submitted == true && mounted) {
+      try {
+        final repository = session?.admin;
+        if (repository == null) {
+          throw StateError('The report service is unavailable.');
+        }
+        await repository.reportResource(
+          widget.resource.id,
+          reason: reason,
+          description: description.text,
+        );
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Report submitted for review.')),
+        );
+      } catch (error) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not submit report: $error')),
+        );
+      }
+    }
+    description.dispose();
   }
 
   List<AcademicResource> get _resources => const ResourceRepository()
@@ -494,6 +602,7 @@ class _ReaderWorkspaceState extends State<ReaderWorkspace> {
         Icons.download_outlined,
         ready ? _download : null,
       ),
+      _control('Report resource', Icons.flag_outlined, _reportResource),
       _control(
         widget.fullscreen ? 'Exit fullscreen' : 'Fullscreen',
         widget.fullscreen

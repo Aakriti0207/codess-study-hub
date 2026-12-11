@@ -82,16 +82,22 @@ class ContributionEntry {
     required this.contribution,
     required this.request,
     required this.upload,
+    this.contributorId,
+    this.pointsAwarded = 0,
     this.exam,
   });
 
   final Contribution contribution;
   final SubmissionRequest request;
   final UploadRequest upload;
+  final String? contributorId;
+  final int pointsAwarded;
   final ExamDetails? exam;
 
   Map<String, Object?> toJson() => {
     'id': contribution.id,
+    'contributorId': contributorId,
+    'pointsAwarded': pointsAwarded,
     'resourceId': contribution.resourceId,
     'status': contribution.status.name,
     'submittedAt': contribution.submittedAt.toIso8601String(),
@@ -126,6 +132,8 @@ class ContributionEntry {
         submittedAt: DateTime.parse(json['submittedAt'] as String),
         reviewNotes: json['reviewNotes'] as String?,
       ),
+      contributorId: json['contributorId'] as String?,
+      pointsAwarded: json['pointsAwarded'] as int? ?? 0,
       request: SubmissionRequest(
         uploadId: json['uploadId'] as String,
         title: json['title'] as String,

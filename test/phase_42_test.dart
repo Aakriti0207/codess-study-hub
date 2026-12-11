@@ -4,8 +4,10 @@ import 'package:codess_study_hub/app/router.dart';
 import 'package:codess_study_hub/core/theme/app_theme.dart';
 import 'package:codess_study_hub/data/models/academic_resource.dart';
 import 'package:codess_study_hub/data/models/contribution.dart';
+import 'package:codess_study_hub/data/models/mock_role.dart';
 import 'package:codess_study_hub/data/repositories/ai_repository.dart';
 import 'package:codess_study_hub/data/repositories/contribution_repository.dart';
+import 'package:codess_study_hub/features/admin/admin_workspace.dart';
 import 'package:codess_study_hub/features/saved/saved_session.dart';
 import 'package:codess_study_hub/shared/widgets/student_page.dart';
 import 'package:file_picker/file_picker.dart';
@@ -23,6 +25,11 @@ Future<GoRouter> _launch(
   SharedPreferences.setMockInitialValues({'mock-study-session': signedIn});
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
+  final dispatcher = tester.binding.platformDispatcher;
+  dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+    disableAnimations: true,
+  );
+  addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   final router = createRouter()..go(path);
@@ -87,6 +94,22 @@ class _PdfPicker extends FilePicker {
 }
 
 void main() {
+  testWidgets('homepage demo sign-in opens the administrator workspace', (
+    tester,
+  ) async {
+    await _launch(tester, '/', size: const Size(320, 740));
+    final session = tester.state<SavedSessionState>(find.byType(SavedSession));
+    await _tap(tester, find.text('Sign in'));
+    expect(find.text('Continue as demo student'), findsOneWidget);
+    await _tap(tester, find.text('Administrator'));
+    await _tap(tester, find.text('Continue as demo administrator'));
+    expect(session.auth.role, MockRole.administrator);
+    expect(find.byType(AdminWorkspace), findsOneWidget);
+    await _tap(tester, find.byTooltip('Sign out administrator').first);
+    expect(session.auth.role, isNull);
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
   testWidgets('student destinations require the shared demo session', (
     tester,
   ) async {
@@ -109,7 +132,7 @@ void main() {
   ) async {
     final picker = _PdfPicker('not a PDF');
     FilePicker.platform = picker;
-    await _launch(
+    final router = await _launch(
       tester,
       '/contributions',
       signedIn: true,
@@ -154,6 +177,40 @@ void main() {
     expect(find.text('Database study notes'), findsOneWidget);
     expect(find.text('Pending review'), findsOneWidget);
     expect(find.text('0'), findsNWidgets(2));
+
+    final session = tester.state<SavedSessionState>(find.byType(SavedSession));
+    final entry = (await session.contributions.listMine()).single;
+    final id = entry.contribution.id;
+    final pdf = session.contributions.pdfBytesForContribution(id);
+    expect(pdf, utf8.encode(picker.contents));
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    final account = find.byTooltip('Account menu: Demo student');
+    await _tap(tester, account);
+    await _tap(tester, find.text('Switch demo role'));
+    await _tap(tester, find.text('Administrator'));
+    await _tap(tester, find.text('Continue as demo administrator'));
+    expect(session.auth.role, MockRole.administrator);
+    expect(session.contributions.pdfBytesForContribution(id), same(pdf));
+    expect(
+      (await session.admin.listContributions()).single.contribution.status,
+      ContributionStatus.pending,
+    );
+
+    await _tap(tester, find.byTooltip('Return to student platform').first);
+    await _tap(tester, account);
+    await _tap(tester, find.text('Student profile'));
+    expect(find.text('Pending review'), findsOneWidget);
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    await _tap(tester, account);
+    await _tap(tester, find.text('Sign out'));
+    expect(session.auth.role, isNull);
+    await _tap(tester, find.text('Sign in'));
+    await _tap(tester, find.text('Continue as demo student'));
+    expect(session.auth.role, MockRole.student);
     expect(tester.takeException(), isNull);
   });
 

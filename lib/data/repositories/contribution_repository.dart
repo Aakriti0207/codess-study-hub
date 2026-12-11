@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -17,21 +18,36 @@ abstract interface class ContributionRepository {
   Future<List<ContributionEntry>> listMine();
   Future<ContributionEntry?> getMine(String contributionId);
   Future<int> pointsMine();
+  Future<List<ContributionEntry>> listForModeration();
+  Future<ContributionEntry> recordReview(
+    String contributionId, {
+    required ContributionStatus decision,
+    required String notes,
+  });
+  Uint8List? pdfBytesForContribution(String contributionId);
 }
 
 class MockContributionRepository implements ContributionRepository {
-  MockContributionRepository(this._preferences, this._currentUser);
+  MockContributionRepository(
+    this._preferences,
+    this._currentUser, {
+    bool Function()? canModerate,
+  }) : _canModerate = canModerate ?? _denyModeration;
 
   final Future<SharedPreferences> _preferences;
   final String? Function() _currentUser;
+  final bool Function() _canModerate;
   static const _catalogue = AcademicRepository();
+  static const _allKey = 'study-contributions:all';
+  static const _pointsPerApproval = 10;
+
   final _uploads = <String, _PendingUpload>{};
+  final _pdfByContributionId = <String, Uint8List>{};
   Future<void> _pending = Future.value();
 
+  static bool _denyModeration() => false;
   String get _user =>
       _currentUser() ?? (throw StateError('Sign in to contribute.'));
-
-  static String _key(String user) => 'study-contributions:$user';
 
   @override
   Future<UploadTicket> createUpload(UploadRequest request) async {
@@ -63,6 +79,7 @@ class MockContributionRepository implements ContributionRepository {
     }
     const signature = [37, 80, 68, 70, 45];
     var length = 0;
+    final contents = BytesBuilder(copy: false);
     await for (final chunk in bytes) {
       for (
         var index = 0;
@@ -74,6 +91,7 @@ class MockContributionRepository implements ContributionRepository {
         }
       }
       length += chunk.length;
+      contents.add(chunk);
       if (length > upload.request.sizeBytes) break;
     }
     if (length != upload.request.sizeBytes) {
@@ -83,7 +101,9 @@ class MockContributionRepository implements ContributionRepository {
     }
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (_user != user) throw StateError('The active session changed.');
-    _findUpload(user, ticket.uploadId).complete = true;
+    final completed = _findUpload(user, ticket.uploadId);
+    completed.bytes = contents.takeBytes();
+    completed.complete = true;
   }
 
   _PendingUpload _findUpload(String user, String id) {
@@ -105,13 +125,17 @@ class MockContributionRepository implements ContributionRepository {
     final result = _pending.then((_) async {
       final preferences = await _preferences;
       if (_user != user) throw StateError('The active session changed.');
-      final entries = _read(preferences, user);
+      final entries = _readAll(preferences);
       final previous = entries
-          .where((item) => item.request.uploadId == request.uploadId)
+          .where(
+            (item) =>
+                item.contributorId == user &&
+                item.request.uploadId == request.uploadId,
+          )
           .firstOrNull;
       if (previous != null) return previous;
       final upload = _findUpload(user, request.uploadId);
-      if (!upload.complete) {
+      if (!upload.complete || upload.bytes == null) {
         throw StateError('Upload the PDF before submitting.');
       }
       final course = _catalogue.offeringById(request.courseId);
@@ -145,14 +169,17 @@ class MockContributionRepository implements ContributionRepository {
         ),
         request: request,
         upload: upload.request,
+        contributorId: user,
         exam: exam,
       );
+      if (_user != user) throw StateError('The active session changed.');
       if (!await preferences.setString(
-        _key(user),
+        _allKey,
         jsonEncode([entry, ...entries]),
       )) {
         throw StateError('Could not save the contribution.');
       }
+      _pdfByContributionId[entry.contribution.id] = upload.bytes!;
       _uploads.remove(request.uploadId);
       return entry;
     });
@@ -160,12 +187,51 @@ class MockContributionRepository implements ContributionRepository {
     return result;
   }
 
-  List<ContributionEntry> _read(SharedPreferences preferences, String user) {
-    final stored = preferences.getString(_key(user));
-    if (stored == null) return [];
+  List<ContributionEntry> _readAll(SharedPreferences preferences) {
+    final stored = preferences.getString(_allKey);
+    if (stored != null) {
+      return [
+        for (final entry in jsonDecode(stored) as List)
+          ContributionEntry.fromJson(entry as Map<String, dynamic>),
+      ];
+    }
     return [
-      for (final entry in jsonDecode(stored) as List)
-        ContributionEntry.fromJson(entry as Map<String, dynamic>),
+      for (final key in preferences.getKeys())
+        if (key.startsWith('study-contributions:') && key != _allKey)
+          for (final entry in _read(preferences, key))
+            entry.contributorId == null
+                ? ContributionEntry(
+                    contribution: entry.contribution,
+                    request: entry.request,
+                    upload: entry.upload,
+                    contributorId: key.substring('study-contributions:'.length),
+                    pointsAwarded: entry.pointsAwarded,
+                    exam: entry.exam,
+                  )
+                : entry,
+    ];
+  }
+
+  List<ContributionEntry> _read(SharedPreferences preferences, String key) {
+    final stored = preferences.getString(key);
+    if (stored == null) return [];
+    final contributorId = key.substring('study-contributions:'.length);
+    return [
+      for (final item in jsonDecode(stored) as List)
+        () {
+          final entry = ContributionEntry.fromJson(
+            item as Map<String, dynamic>,
+          );
+          if (entry.contributorId != null) return entry;
+          return ContributionEntry(
+            contribution: entry.contribution,
+            request: entry.request,
+            upload: entry.upload,
+            contributorId: contributorId,
+            pointsAwarded: entry.pointsAwarded,
+            exam: entry.exam,
+          );
+        }(),
     ];
   }
 
@@ -175,7 +241,10 @@ class MockContributionRepository implements ContributionRepository {
     await _pending;
     final preferences = await _preferences;
     if (_user != user) throw StateError('The active session changed.');
-    return _read(preferences, user);
+    return [
+      for (final entry in _readAll(preferences))
+        if (entry.contributorId == user) entry,
+    ];
   }
 
   @override
@@ -187,17 +256,89 @@ class MockContributionRepository implements ContributionRepository {
   @override
   Future<int> pointsMine() async {
     final user = _user;
+    await _pending;
     final preferences = await _preferences;
     if (_user != user) throw StateError('The active session changed.');
-    // Keyed by contribution ID so future moderation can award points once.
-    final stored = preferences.getString('study-contribution-points:$user');
-    if (stored == null) return 0;
-    final awards = jsonDecode(stored) as Map<String, dynamic>;
-    return awards.values.cast<int>().fold<int>(
-      0,
-      (total, points) => total + points,
-    );
+    return _readAll(preferences)
+        .where((entry) => entry.contributorId == user)
+        .fold<int>(0, (total, entry) => total + entry.pointsAwarded);
   }
+
+  @override
+  Future<List<ContributionEntry>> listForModeration() async {
+    if (!_canModerate()) {
+      throw StateError('Moderator or administrator access is required.');
+    }
+    await _pending;
+    final preferences = await _preferences;
+    if (!_canModerate()) {
+      throw StateError('Moderator or administrator access is required.');
+    }
+    final entries = _readAll(preferences);
+    if (preferences.getString(_allKey) == null && entries.isNotEmpty) {
+      await preferences.setString(_allKey, jsonEncode(entries));
+    }
+    return entries;
+  }
+
+  @override
+  Future<ContributionEntry> recordReview(
+    String contributionId, {
+    required ContributionStatus decision,
+    required String notes,
+  }) {
+    if (!_canModerate()) {
+      throw StateError('Moderator or administrator access is required.');
+    }
+    if (decision != ContributionStatus.approved &&
+        decision != ContributionStatus.rejected) {
+      throw const FormatException('Choose approval or rejection.');
+    }
+    final result = _pending.then((_) async {
+      final preferences = await _preferences;
+      if (!_canModerate()) {
+        throw StateError('Moderator or administrator access is required.');
+      }
+      final entries = _readAll(preferences);
+      final index = entries.indexWhere(
+        (entry) => entry.contribution.id == contributionId,
+      );
+      if (index < 0) throw StateError('Contribution not found.');
+      final previous = entries[index];
+      if (previous.contribution.status != ContributionStatus.pending) {
+        throw StateError('This contribution has already been reviewed.');
+      }
+      final user = previous.contributorId;
+      if (user == null) throw StateError('Contribution owner is unavailable.');
+      final updated = ContributionEntry(
+        contribution: Contribution(
+          id: previous.contribution.id,
+          resourceId: previous.contribution.resourceId,
+          status: decision,
+          submittedAt: previous.contribution.submittedAt,
+          reviewNotes: notes.trim(),
+        ),
+        request: previous.request,
+        upload: previous.upload,
+        contributorId: user,
+        pointsAwarded: decision == ContributionStatus.approved
+            ? _pointsPerApproval
+            : 0,
+        exam: previous.exam,
+      );
+      entries[index] = updated;
+      if (!await preferences.setString(_allKey, jsonEncode(entries))) {
+        throw StateError('Could not save the moderation decision.');
+      }
+      return updated;
+    });
+    _pending = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return result;
+  }
+
+  @override
+  Uint8List? pdfBytesForContribution(String contributionId) =>
+      _pdfByContributionId[contributionId];
 }
 
 class _PendingUpload {
@@ -207,4 +348,5 @@ class _PendingUpload {
   final UploadTicket ticket;
   final UploadRequest request;
   bool complete = false;
+  Uint8List? bytes;
 }

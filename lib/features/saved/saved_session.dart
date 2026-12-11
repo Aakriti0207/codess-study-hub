@@ -5,6 +5,9 @@ import '../../data/repositories/saved_resource_repository.dart';
 import '../../data/repositories/ai_repository.dart';
 import '../../data/repositories/contribution_repository.dart';
 import '../../data/repositories/profile_repository.dart';
+import '../../data/repositories/admin_repository.dart';
+import '../../data/repositories/resource_repository.dart';
+import '../../data/models/mock_role.dart';
 
 import 'mock_auth.dart';
 
@@ -28,6 +31,7 @@ class SavedSessionState extends State<SavedSession> {
   late final ContributionRepository contributions = MockContributionRepository(
     _preferences,
     () => auth.userId,
+    canModerate: () => auth.role?.canModerate ?? false,
   );
   late final ProfileRepository profiles = MockProfileRepository(
     _preferences,
@@ -37,6 +41,12 @@ class SavedSessionState extends State<SavedSession> {
   late final ai = MockAIRepository(() => auth.userId);
   late final SavedResourceRepository repository = MockSavedResourceRepository(
     _preferences,
+  );
+  late final MockAdminRepository admin = MockAdminRepository(
+    preferences: _preferences,
+    contributions: contributions,
+    canModerate: () => auth.role?.canModerate ?? false,
+    canAdminister: () => auth.role?.canAdminister ?? false,
   );
   Set<String> savedIds = {};
   bool loading = true;
@@ -52,6 +62,7 @@ class SavedSessionState extends State<SavedSession> {
 
   Future<void> _restore() async {
     try {
+      await const ResourceRepository().restore(_preferences);
       await auth.restore();
     } catch (_) {
       if (mounted) setState(() => unavailable = true);

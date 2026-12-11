@@ -390,7 +390,7 @@ void main() {
       final zoom = controller.currentZoom;
       expect(zoom, greaterThan(initialZoom));
       await _tap(tester, _star(_second));
-      expect(find.text('Sign in or create an account'), findsOneWidget);
+      expect(find.text('Demo sign-in'), findsOneWidget);
       await _tap(tester, find.text('Cancel'));
       expect(tester.widget<IconButton>(_star(_second)).isSelected, false);
       await _tap(tester, _star(_second));

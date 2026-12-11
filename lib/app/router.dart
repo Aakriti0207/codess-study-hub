@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import '../core/theme/app_typography.dart';
 import '../data/models/subject_offering.dart';
@@ -15,9 +16,15 @@ import '../features/search/screens/search_screen.dart';
 import '../features/subjects/screens/subject_workspace.dart';
 import '../data/repositories/academic_repository.dart';
 import '../shared/widgets/app_shell.dart';
+import '../features/admin/admin_workspace.dart';
+import '../features/saved/saved_session.dart';
 
 GoRouter createRouter({PdfSource pdfSource = bundledPdf}) => GoRouter(
   routes: [
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const AdminWorkspace(),
+    ),
     ShellRoute(
       builder: (context, state, child) => AppShell(
         path: state.uri.path,
@@ -82,11 +89,27 @@ GoRouter createRouter({PdfSource pdfSource = bundledPdf}) => GoRouter(
             final offering = const AcademicRepository().offeringById(
               resource.subjectOfferingId,
             )!;
+            var source = pdfSource;
+            if (resource.documentReference.startsWith('contribution:')) {
+              final contributionId = resource.documentReference.substring(
+                'contribution:'.length,
+              );
+              final bytes = SavedSession.maybeOf(context)?.contributions
+                  .pdfBytesForContribution(contributionId);
+              if (bytes == null) {
+                return const _Placeholder(
+                  title: 'The submitted PDF is unavailable on this device',
+                  upcoming: false,
+                );
+              }
+              source = (_) =>
+                  PdfDocumentRefData(bytes, sourceName: resource.title);
+            }
             return ReaderWorkspace(
               resource: resource,
               offering: offering,
               fullscreen: state.uri.queryParameters['fullscreen'] == '1',
-              pdfSource: pdfSource,
+              pdfSource: source,
             );
           },
         ),
