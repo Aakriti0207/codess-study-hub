@@ -1,0 +1,2322 @@
+openapi: 3.0.3
+info:
+  title: Student Learning Platform API
+  version: 1.0.0
+  description: Proposed API-first contract. Not a deployed API. MVP labels are preliminary;
+    AI and analytics require approval. Public study access does not require login.
+    Admin operations require server-side role checks.
+servers:
+- url: /api/v1
+tags:
+- name: Academic Catalogue
+- name: Universal Search
+- name: Study Resources
+- name: Playlists
+- name: Authentication
+- name: User Profile
+- name: Contributions
+- name: Moderation
+- name: Administration
+- name: Analytics
+- name: AI Assistance
+security: []
+paths:
+  /institutions:
+    get:
+      tags:
+      - Academic Catalogue
+      summary: List institutions
+      description: List institutions
+      x-phase: MVP
+      operationId: get_institutions
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Institution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /institutions/{institutionId}/programmes:
+    get:
+      tags:
+      - Academic Catalogue
+      summary: List programmes
+      description: List programmes
+      x-phase: MVP
+      operationId: get_institutions_institutionId_programmes
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Programme'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: institutionId
+        in: path
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      - name: degree
+        in: query
+        required: false
+        schema:
+          type: string
+  /programmes/{programmeId}/curricula:
+    get:
+      tags:
+      - Academic Catalogue
+      summary: List curriculum versions
+      description: List curriculum versions
+      x-phase: MVP
+      operationId: get_programmes_programmeId_curricula
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Curriculum'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: programmeId
+        in: path
+        required: true
+        schema: *id001
+      - name: admissionYear
+        in: query
+        required: false
+        schema:
+          type: integer
+  /curricula/{curriculumId}/courses:
+    get:
+      tags:
+      - Academic Catalogue
+      summary: List semester courses
+      description: List semester courses
+      x-phase: MVP
+      operationId: get_curricula_curriculumId_courses
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurriculumCourse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: curriculumId
+        in: path
+        required: true
+        schema: *id001
+      - name: semester
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /courses/{courseId}:
+    get:
+      tags:
+      - Academic Catalogue
+      summary: Get course details
+      description: Get course details
+      x-phase: MVP
+      operationId: get_courses_courseId
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema: *id001
+  /courses/{courseId}/syllabus:
+    get:
+      tags:
+      - Academic Catalogue
+      summary: Get syllabus
+      description: Get syllabus
+      x-phase: MVP
+      operationId: get_courses_courseId_syllabus
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SyllabusUnit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema: *id001
+  /search:
+    get:
+      tags:
+      - Universal Search
+      summary: Search courses and institutions
+      description: Match official names, aliases, course codes and institutions. No
+        login required.
+      x-phase: MVP
+      operationId: get_search
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: DAA
+      - name: institutionId
+        in: query
+        required: false
+        schema: *id001
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - all
+          - course
+          - institution
+          default: all
+      - &id002
+        name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - &id003
+        name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+  /courses/{courseId}/resources:
+    get:
+      tags:
+      - Study Resources
+      summary: List and filter published resources
+      description: List and filter published resources
+      x-phase: MVP
+      operationId: get_courses_courseId_resources
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourcePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema: *id001
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - notes
+          - pyq
+          - lab
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - handwritten
+          - typed
+          - scanned
+      - name: unitId
+        in: query
+        required: false
+        schema: *id001
+      - name: examYear
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - most_downloaded
+          - most_clicked
+          default: newest
+      - *id002
+      - *id003
+  /resources/{resourceId}:
+    get:
+      tags:
+      - Study Resources
+      summary: Get published resource metadata
+      description: Get published resource metadata
+      x-phase: MVP
+      operationId: get_resources_resourceId
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema: *id001
+  /resources/{resourceId}/files/{fileId}/access:
+    get:
+      tags:
+      - Study Resources
+      summary: Get temporary PDF access URL
+      description: Only published resources and their associated files are accessible.
+      x-phase: MVP
+      operationId: get_resources_resourceId_files_fileId_access
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileAccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema: *id001
+      - name: fileId
+        in: path
+        required: true
+        schema: *id001
+  /courses/{courseId}/playlists:
+    get:
+      tags:
+      - Playlists
+      summary: List curated playlists with ordered videos
+      description: List curated playlists with ordered videos
+      x-phase: MVP
+      operationId: get_courses_courseId_playlists
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema: *id001
+      - name: unitId
+        in: query
+        required: false
+        schema: *id001
+  /auth/google:
+    post:
+      tags:
+      - Authentication
+      summary: Exchange Google authorization code
+      description: Proposed native/web OAuth code flow with PKCE; verify provider
+        identity, redirect URI and login state. Final browser session transport remains
+        undecided.
+      x-phase: MVP
+      operationId: post_auth_google
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleExchange'
+  /auth/refresh:
+    post:
+      tags:
+      - Authentication
+      summary: Rotate refresh token
+      description: Rotate refresh token
+      x-phase: MVP
+      operationId: post_auth_refresh
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+  /auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Revoke refresh session
+      description: Revoke refresh session
+      x-phase: MVP
+      operationId: post_auth_logout
+      security: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+  /me:
+    get:
+      tags:
+      - User Profile
+      summary: Get own profile
+      description: Get own profile
+      x-phase: MVP
+      operationId: get_me
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags:
+      - User Profile
+      summary: Update own profile
+      description: Update own profile
+      x-phase: MVP
+      operationId: patch_me
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+  /uploads:
+    post:
+      tags:
+      - Contributions
+      summary: Create private PDF upload ticket
+      description: Upload directly to private storage using the issued URL; server
+        verifies ownership, size and file integrity before submission.
+      x-phase: MVP
+      operationId: post_uploads
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+  /contributions:
+    post:
+      tags:
+      - Contributions
+      summary: Submit uploaded PDF for review
+      description: Submit uploaded PDF for review
+      x-phase: MVP
+      operationId: post_contributions
+      security:
+      - bearerAuth: []
+      responses:
+        '202':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmissionRequest'
+  /me/contributions:
+    get:
+      tags:
+      - Contributions
+      summary: List own contributions
+      description: List own contributions
+      x-phase: MVP
+      operationId: get_me_contributions
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contribution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - *id002
+      - *id003
+  /me/contributions/{contributionId}:
+    get:
+      tags:
+      - Contributions
+      summary: Get own submission status
+      description: Get own submission status
+      x-phase: MVP
+      operationId: get_me_contributions_contributionId
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema: *id001
+  /resources/{resourceId}/reports:
+    post:
+      tags:
+      - Moderation
+      summary: Report a resource
+      description: Report a resource
+      x-phase: MVP
+      operationId: post_resources_resourceId_reports
+      security: []
+      responses:
+        '202':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+  /admin/contributions:
+    get:
+      tags:
+      - Moderation
+      summary: List submissions for review
+      description: Moderator or administrator role required.
+      x-phase: MVP
+      operationId: get_admin_contributions
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contribution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - *id002
+      - *id003
+  /admin/contributions/{contributionId}/reviews:
+    post:
+      tags:
+      - Moderation
+      summary: Approve or reject submission
+      description: Moderator role required. Approval publishes validated content and
+        awards points once in a transaction.
+      x-phase: MVP
+      operationId: post_admin_contributions_contributionId_reviews
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contribution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: contributionId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+  /admin/reports:
+    get:
+      tags:
+      - Moderation
+      summary: List content reports
+      description: Moderator role required.
+      x-phase: MVP
+      operationId: get_admin_reports
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - *id002
+      - *id003
+  /admin/reports/{reportId}:
+    patch:
+      tags:
+      - Moderation
+      summary: Resolve report
+      description: Moderator role required.
+      x-phase: MVP
+      operationId: patch_admin_reports_reportId
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - resolved
+                  - dismissed
+                notes:
+                  type: string
+  /admin/resources/{resourceId}:
+    patch:
+      tags:
+      - Moderation
+      summary: Update publication status
+      description: Moderator role required. Only validated and authorized resources
+        may be published.
+      x-phase: MVP
+      operationId: patch_admin_resources_resourceId
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - published
+                  - unpublished
+  /admin/institutions:
+    post:
+      tags:
+      - Administration
+      summary: Create institution
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: post_admin_institutions
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                properties:
+                  id: *id001
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstitutionInput'
+  /admin/institutions/{id}:
+    patch:
+      tags:
+      - Administration
+      summary: Update institution
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: patch_admin_institutions_id
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties: &id006
+                name:
+                  type: string
+                shortName:
+                  type: string
+                slug:
+                  type: string
+                websiteUrl:
+                  type: string
+                  format: uri
+  /admin/programmes:
+    post:
+      tags:
+      - Administration
+      summary: Create programme
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: post_admin_programmes
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                properties:
+                  id: *id001
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgrammeInput'
+  /admin/programmes/{id}:
+    patch:
+      tags:
+      - Administration
+      summary: Update programme
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: patch_admin_programmes_id
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties: &id007
+                institutionId: *id001
+                degree:
+                  type: string
+                branchName:
+                  type: string
+                branchCode:
+                  type: string
+                durationSemesters:
+                  type: integer
+                  minimum: 1
+  /admin/curricula:
+    post:
+      tags:
+      - Administration
+      summary: Create curricula
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: post_admin_curricula
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                properties:
+                  id: *id001
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurriculumInput'
+  /admin/curricula/{id}:
+    patch:
+      tags:
+      - Administration
+      summary: Update curricula
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: patch_admin_curricula_id
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties: &id008
+                programmeId: *id001
+                version:
+                  type: string
+                batchFrom:
+                  type: integer
+                batchTo:
+                  type: integer
+                  nullable: true
+                sourceUrl:
+                  type: string
+                  format: uri
+                isActive: &id004
+                  type: boolean
+  /admin/subjects:
+    post:
+      tags:
+      - Administration
+      summary: Create subject
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: post_admin_subjects
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                properties:
+                  id: *id001
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectInput'
+  /admin/subjects/{id}:
+    patch:
+      tags:
+      - Administration
+      summary: Update subject
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: patch_admin_subjects_id
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties: &id009
+                canonicalName:
+                  type: string
+                aliases:
+                  type: array
+                  items:
+                    type: string
+  /admin/courses:
+    post:
+      tags:
+      - Administration
+      summary: Create course
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: post_admin_courses
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                properties:
+                  id: *id001
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+  /admin/courses/{id}:
+    patch:
+      tags:
+      - Administration
+      summary: Update course
+      description: Administrator role required.
+      x-phase: MVP
+      operationId: patch_admin_courses_id
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties: &id010
+                institutionId: *id001
+                subjectId: *id001
+                officialName:
+                  type: string
+                courseCode:
+                  type: string
+                syllabusVersion:
+                  type: string
+                hasLab: *id004
+                sourceUrl:
+                  type: string
+                  format: uri
+  /admin/curricula/{curriculumId}/courses:
+    put:
+      tags:
+      - Administration
+      summary: Replace semester course mappings
+      description: Administrator role required. Validate institution consistency and
+        apply atomically.
+      x-phase: MVP
+      operationId: put_admin_curricula_curriculumId_courses
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: curriculumId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required:
+                - courseId
+                - semester
+                properties:
+                  courseId: *id001
+                  semester:
+                    type: integer
+                    minimum: 1
+                  courseType:
+                    type: string
+                  credits:
+                    type: number
+  /admin/courses/{courseId}/syllabus:
+    put:
+      tags:
+      - Administration
+      summary: Replace course syllabus
+      description: Administrator role required. Preserve referenced unit IDs or create
+        a new syllabus version.
+      x-phase: MVP
+      operationId: put_admin_courses_courseId_syllabus
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required:
+                - unitNumber
+                - title
+                - topics
+                properties:
+                  unitNumber:
+                    type: integer
+                    minimum: 1
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  topics:
+                    type: array
+                    items:
+                      type: string
+  /admin/courses/{courseId}/playlists:
+    put:
+      tags:
+      - Administration
+      summary: Set curated playlists
+      description: Administrator role required. Validate unit ownership and video
+        ordering.
+      x-phase: MVP
+      operationId: put_admin_courses_courseId_playlists
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required:
+                - title
+                - unitId
+                - videos
+                properties:
+                  title:
+                    type: string
+                  unitId: *id001
+                  videos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Video'
+  /resources/{resourceId}/events:
+    post:
+      tags:
+      - Analytics
+      summary: Record resource engagement
+      description: Deduplicate event IDs and rate-limit anonymous traffic. Download
+        requests are not confirmed completed downloads.
+      x-phase: Proposed
+      operationId: post_resources_resourceId_events
+      security: []
+      responses:
+        '202':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Engagement'
+  /ai/requests:
+    post:
+      tags:
+      - AI Assistance
+      summary: Request contextual AI assistance
+      description: Provisional authenticated AI access for quota enforcement. Validate
+        action-specific context, file permissions and budget before processing.
+      x-phase: Proposed
+      operationId: post_ai_requests
+      security:
+      - bearerAuth: []
+      responses:
+        '202':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIRequest'
+  /ai/requests/{requestId}:
+    get:
+      tags:
+      - AI Assistance
+      summary: Retrieve own AI request result
+      description: Retrieve own AI request result
+      x-phase: Proposed
+      operationId: get_ai_requests_requestId
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: *id001
+  /ai/sessions/{sessionId}:
+    delete:
+      tags:
+      - AI Assistance
+      summary: Delete own AI session
+      description: Delete own AI session
+      x-phase: Proposed
+      operationId: delete_ai_sessions_sessionId
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Successful response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+    Institution:
+      type: object
+      properties:
+        id: *id001
+        name:
+          type: string
+          example: Delhi Technological University
+        shortName:
+          type: string
+          example: DTU
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - shortName
+      - slug
+    Programme:
+      type: object
+      properties:
+        id: *id001
+        institutionId: *id001
+        degree:
+          type: string
+          example: B.Tech
+        branchName:
+          type: string
+        branchCode:
+          type: string
+        durationSemesters:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - institutionId
+      - degree
+      - branchName
+      - branchCode
+      - durationSemesters
+    Curriculum:
+      type: object
+      properties:
+        id: *id001
+        version:
+          type: string
+        batchFrom:
+          type: integer
+          example: 2025
+        batchTo:
+          type: integer
+          nullable: true
+        isActive: *id004
+        sourceUrl:
+          type: string
+          format: uri
+      required:
+      - id
+      - version
+      - batchFrom
+      - batchTo
+      - isActive
+      - sourceUrl
+    Course:
+      type: object
+      properties:
+        id: *id001
+        officialName:
+          type: string
+        courseCode:
+          type: string
+        institution:
+          $ref: '#/components/schemas/Institution'
+        syllabusVersion:
+          type: string
+        hasLab: *id004
+        aliases:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - officialName
+      - courseCode
+      - institution
+      - syllabusVersion
+      - hasLab
+      - aliases
+    CurriculumCourse:
+      type: object
+      properties:
+        course:
+          $ref: '#/components/schemas/Course'
+        semester:
+          type: integer
+          minimum: 1
+        courseType:
+          type: string
+      required:
+      - course
+      - semester
+      - courseType
+    SyllabusUnit:
+      type: object
+      properties:
+        id: *id001
+        unitNumber:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+        description:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - unitNumber
+      - title
+      - description
+      - topics
+    CourseResult:
+      type: object
+      properties:
+        resultType:
+          type: string
+          enum:
+          - course
+        course:
+          $ref: '#/components/schemas/Course'
+      required:
+      - resultType
+      - course
+    InstitutionResult:
+      type: object
+      properties:
+        resultType:
+          type: string
+          enum:
+          - institution
+        institution:
+          $ref: '#/components/schemas/Institution'
+      required:
+      - resultType
+      - institution
+    SearchResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/CourseResult'
+            - $ref: '#/components/schemas/InstitutionResult'
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - results
+      - page
+      - limit
+      - total
+    Resource:
+      type: object
+      properties:
+        id: *id001
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum:
+          - notes
+          - pyq
+          - lab
+        format:
+          type: string
+          enum:
+          - handwritten
+          - typed
+          - scanned
+        unitIds:
+          type: array
+          items: *id001
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *id001
+              name:
+                type: string
+              pageCount:
+                type: integer
+                nullable: true
+        downloads:
+          type: integer
+          minimum: 0
+        views:
+          type: integer
+          minimum: 0
+        examYear:
+          type: integer
+          nullable: true
+        isSolved:
+          type: boolean
+          nullable: true
+      required:
+      - id
+      - title
+      - type
+      - format
+      - files
+    ResourcePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+      required:
+      - items
+      - page
+      - limit
+      - total
+    FileAccess:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt: &id005
+          type: string
+          format: date-time
+      required:
+      - url
+      - expiresAt
+    Video:
+      type: object
+      properties:
+        youtubeVideoId:
+          type: string
+        title:
+          type: string
+        channelName:
+          type: string
+        sequenceNumber:
+          type: integer
+          minimum: 1
+      required:
+      - youtubeVideoId
+      - title
+      - channelName
+      - sequenceNumber
+    Playlist:
+      type: object
+      properties:
+        id: *id001
+        title:
+          type: string
+        unitId: *id001
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Video'
+      required:
+      - id
+      - title
+      - unitId
+      - videos
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+        refreshToken:
+          type: string
+      required:
+      - accessToken
+      - expiresIn
+      - refreshToken
+    GoogleExchange:
+      type: object
+      properties:
+        authorizationCode:
+          type: string
+        codeVerifier:
+          type: string
+        redirectUri:
+          type: string
+          format: uri
+      required:
+      - authorizationCode
+      - codeVerifier
+      - redirectUri
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+      required:
+      - refreshToken
+    Profile:
+      type: object
+      properties:
+        id: *id001
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        institutionId:
+          type: string
+          format: uuid
+          nullable: true
+        points:
+          type: integer
+      required:
+      - id
+      - email
+      - displayName
+      - avatarUrl
+      - institutionId
+      - points
+    ProfileUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+        institutionId:
+          type: string
+          format: uuid
+          nullable: true
+    UploadRequest:
+      type: object
+      properties:
+        fileName:
+          type: string
+        mimeType:
+          type: string
+          enum:
+          - application/pdf
+        sizeBytes:
+          type: integer
+          minimum: 1
+      required:
+      - fileName
+      - mimeType
+      - sizeBytes
+    UploadTicket:
+      type: object
+      properties:
+        uploadId: *id001
+        uploadUrl:
+          type: string
+          format: uri
+        expiresAt: *id005
+      required:
+      - uploadId
+      - uploadUrl
+      - expiresAt
+    SubmissionRequest:
+      type: object
+      properties:
+        uploadId: *id001
+        title:
+          type: string
+        courseId: *id001
+        type:
+          type: string
+          enum:
+          - notes
+          - pyq
+          - lab
+        format:
+          type: string
+          enum:
+          - handwritten
+          - typed
+          - scanned
+        unitIds:
+          type: array
+          items: *id001
+        rightsDeclaration: *id004
+        rightsBasis:
+          type: string
+        sourceUrl:
+          type: string
+          format: uri
+      required:
+      - uploadId
+      - title
+      - courseId
+      - type
+      - format
+      - rightsDeclaration
+      - rightsBasis
+    Contribution:
+      type: object
+      properties:
+        id: *id001
+        resourceId: *id001
+        status:
+          type: string
+          enum:
+          - processing
+          - pending
+          - approved
+          - rejected
+          - withdrawn
+        reviewNotes:
+          type: string
+          nullable: true
+        submittedAt: *id005
+      required:
+      - id
+      - resourceId
+      - status
+      - reviewNotes
+      - submittedAt
+    ReportRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum:
+          - copyright
+          - incorrect_mapping
+          - duplicate
+          - other
+        description:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - reason
+      - description
+    ReviewRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - approved
+          - rejected
+        notes:
+          type: string
+      required:
+      - decision
+      - notes
+    Report:
+      type: object
+      properties:
+        id: *id001
+        resourceId: *id001
+        reason:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - resourceId
+      - reason
+      - description
+      - status
+    InstitutionInput:
+      type: object
+      properties: *id006
+      required:
+      - name
+      - shortName
+      - slug
+      - websiteUrl
+    ProgrammeInput:
+      type: object
+      properties: *id007
+      required:
+      - institutionId
+      - degree
+      - branchName
+      - branchCode
+      - durationSemesters
+    CurriculumInput:
+      type: object
+      properties: *id008
+      required:
+      - programmeId
+      - version
+      - batchFrom
+      - batchTo
+      - sourceUrl
+      - isActive
+    SubjectInput:
+      type: object
+      properties: *id009
+      required:
+      - canonicalName
+      - aliases
+    CourseInput:
+      type: object
+      properties: *id010
+      required:
+      - institutionId
+      - subjectId
+      - officialName
+      - courseCode
+      - syllabusVersion
+      - hasLab
+      - sourceUrl
+    Engagement:
+      type: object
+      properties:
+        eventId: *id001
+        eventType:
+          type: string
+          enum:
+          - click
+          - view
+          - download_requested
+      required:
+      - eventId
+      - eventType
+    AIRequest:
+      type: object
+      properties:
+        courseId: *id001
+        resourceFileId: *id001
+        unitId: *id001
+        pageNumber:
+          type: integer
+          minimum: 1
+        action:
+          type: string
+          enum:
+          - explain_page
+          - summarize_pdf
+          - revision_notes
+          - practice_questions
+          - study_plan
+          - ask
+        prompt:
+          type: string
+          maxLength: 4000
+        sessionId: *id001
+      required:
+      - courseId
+      - action
+    AIJob:
+      type: object
+      properties:
+        id: *id001
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - completed
+          - failed
+        sessionId: *id001
+        answer:
+          type: string
+          nullable: true
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              resourceFileId: *id001
+              pageNumber:
+                type: integer
+                minimum: 1
+      required:
+      - id
+      - status
+      - sessionId
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Entity not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: Rate or quota limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Insufficient permission
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
