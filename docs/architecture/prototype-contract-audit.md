@@ -1,5 +1,7 @@
 # Prototype contract audit
 
+The [Phase 4.2 contract notes](phase-4-2-contracts.md) describe the contribution, profile and AI workflows added after this audit.
+
 [Student Learning Platform OpenAPI v1](../api/student-learning-openapi.yaml) defines the wire contract. The [ERD](ERD.svg) defines entity identity and relationships. The [user workflow](User%20Workflow.png) and [backend architecture](Backend%20Arch%20-%20Codess.svg) provide supporting context. The checked-in API filename is `student-learning-openapi.yaml`. There is no separate `docs/api/openapi.yaml` in this checkout.
 
 ## Existing models and repository coverage
