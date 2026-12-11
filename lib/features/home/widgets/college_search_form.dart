@@ -142,7 +142,11 @@ class _CollegeSearchFormState extends State<CollegeSearchForm> {
               results:
                   _institution == null || _branch == null || _semester == null
                   ? const []
-                  : browseOfferings(_institution!, _branch!, _semester!),
+                  : const AcademicRepository().browseOfferings(
+                      _institution!,
+                      _branch!,
+                      _semester!,
+                    ),
               emptyMessage: 'No subject offerings for this institution, branch and semester.',
               onDismiss: _results.hide,
               onSelect: (offering) {

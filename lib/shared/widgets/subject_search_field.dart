@@ -46,7 +46,7 @@ class _SubjectSearchFieldState extends State<SubjectSearchField> {
     if (_query.text == _lastQuery) return;
     _lastQuery = _query.text;
     setState(() {
-      _matches = searchOfferings(_lastQuery);
+      _matches = const AcademicRepository().searchOfferings(_lastQuery);
       _highlighted = 0;
     });
     if (_lastQuery.trim().isEmpty) {

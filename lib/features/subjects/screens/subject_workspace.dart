@@ -11,7 +11,13 @@ import '../widgets/resource_list.dart';
 import '../widgets/syllabus_units.dart';
 
 class SubjectWorkspace extends StatefulWidget {
-  const SubjectWorkspace({super.key, required this.offering});
+  const SubjectWorkspace({
+    super.key,
+    required this.offering,
+    this.initialTab = ResourceTab.syllabus,
+  });
+
+  final ResourceTab initialTab;
 
   final SubjectOffering offering;
 
@@ -20,7 +26,7 @@ class SubjectWorkspace extends StatefulWidget {
 }
 
 class _SubjectWorkspaceState extends State<SubjectWorkspace> {
-  ResourceTab _tab = ResourceTab.syllabus;
+  late ResourceTab _tab = widget.initialTab;
   final _expanded = <int>{};
 
   List<String> get _prompts => switch (_tab) {

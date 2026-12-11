@@ -8,10 +8,14 @@ class ResourceGrid extends StatelessWidget {
     super.key,
     required this.resources,
     required this.onOpen,
+    this.showStars = false,
+    this.details,
   });
 
   final List<AcademicResource> resources;
   final ValueChanged<AcademicResource> onOpen;
+  final bool showStars;
+  final String? Function(AcademicResource)? details;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -39,6 +43,8 @@ class ResourceGrid extends StatelessWidget {
                         key: ValueKey(resource.id),
                         resource: resource,
                         onOpen: () => onOpen(resource),
+                        showStar: showStars,
+                        details: details?.call(resource),
                       ),
                     ),
                   ],

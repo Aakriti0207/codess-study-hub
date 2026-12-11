@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'router.dart';
+import '../features/saved/saved_session.dart';
 import '../core/theme/app_theme.dart';
 
 class StudyHubApp extends StatefulWidget {
@@ -20,10 +21,12 @@ class _StudyHubAppState extends State<StudyHubApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'Codess Cafe | Study Hub',
-    debugShowCheckedModeBanner: false,
-    theme: appTheme,
-    routerConfig: _router,
+  Widget build(BuildContext context) => SavedSession(
+    child: MaterialApp.router(
+      title: 'Codess Cafe | Study Hub',
+      debugShowCheckedModeBanner: false,
+      theme: appTheme,
+      routerConfig: _router,
+    ),
   );
 }

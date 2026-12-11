@@ -4,12 +4,21 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/models/academic_resource.dart';
 import 'resource_tag_watermark.dart';
+import 'resource_star.dart';
 
 class ResourceTile extends StatefulWidget {
-  const ResourceTile({super.key, required this.resource, required this.onOpen});
+  const ResourceTile({
+    super.key,
+    required this.resource,
+    required this.onOpen,
+    this.showStar = false,
+    this.details,
+  });
 
   final AcademicResource resource;
   final VoidCallback onOpen;
+  final bool showStar;
+  final String? details;
 
   @override
   State<ResourceTile> createState() => _ResourceTileState();
@@ -47,7 +56,7 @@ class _ResourceTileState extends State<ResourceTile> {
       borderRadius: BorderRadius.circular(18),
     );
 
-    return AnimatedSlide(
+    final tile = AnimatedSlide(
       duration: duration,
       curve: Curves.easeOut,
       offset: _hovered && !reduceMotion ? const Offset(0, -.015) : Offset.zero,
@@ -138,6 +147,15 @@ class _ResourceTileState extends State<ResourceTile> {
                                     letterSpacing: -.55,
                                   ),
                                 ),
+                                if (widget.details case final details?) ...[
+                                  const SizedBox(height: 9),
+                                  Text(
+                                    details,
+                                    style: const TextStyle(
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 18),
                               ],
                             ),
@@ -178,6 +196,18 @@ class _ResourceTileState extends State<ResourceTile> {
           ),
         ),
       ),
+    );
+    if (!widget.showStar) return tile;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        tile,
+        Positioned(
+          top: 8,
+          right: 8,
+          child: ResourceStar(resourceId: resource.id),
+        ),
+      ],
     );
   }
 }

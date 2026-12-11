@@ -134,9 +134,6 @@ void main() {
     await _tap(tester, find.text('Notes'));
     expect(find.byType(ResourceGrid), findsOneWidget);
     expect(find.text('Unit 1 Complete'), findsOneWidget);
-    await _tap(tester, find.text('Unit 1 Complete'));
-    expect(find.textContaining('Illustrative mock resource'), findsOneWidget);
-    await _tap(tester, find.text('Close'));
     final notesTab = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Notes'),
     );

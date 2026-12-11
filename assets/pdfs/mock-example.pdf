@@ -1,0 +1,80 @@
+%PDF-1.4
+%стуф
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /Body 3 0 R /Display 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1607 >>
+stream
+0.99 0.98 0.96 rg 0 0 612 792 re f
+0.79 0.28 0.12 rg 60 699 32 4 re f
+BT /Body 11 Tf 0.59 0.22 0.09 rg 60 718 Td (CODESS CAFE  /  STUDY NOTES) Tj ET
+BT /Body 12 Tf 0.11 0.13 0.16 rg 60 673 Td (Prototype resource) Tj ET
+BT /Display 33 Tf 0.11 0.13 0.16 rg 60 621 Td (Sample Study Guide) Tj ET
+BT /Body 14 Tf 0.59 0.22 0.09 rg 60 575 Td (Database Systems) Tj ET
+BT /Display 21 Tf 0.11 0.13 0.16 rg 60 529 Td (Topics to review) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 497 Td (Compare database systems with file-based storage. Model entities,) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 476 Td (attributes, relationships and constraints using entity-relationship) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 455 Td (diagrams.) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 428 Td (Translate an entity-relationship diagram into relational tables. Use) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 407 Td (relational algebra and SQL to filter, join and aggregate data.) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 380 Td (Identify functional dependencies and candidate keys. Decompose) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 359 Td (relations into normal forms and reason about lossless joins.) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 332 Td (Explain transaction properties, concurrency control and recovery.) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 311 Td (Compare indexes for common query and update workloads.) Tj ET
+0.74 0.68 0.62 RG 60 69 m 552 69 l S
+BT /Body 10 Tf 0.11 0.13 0.16 rg 60 49 Td (Original sample material for the Study Hub prototype) Tj ET
+BT /Body 10 Tf 0.11 0.13 0.16 rg 523 49 Td (1 / 2) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /Body 3 0 R /Display 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1156 >>
+stream
+0.99 0.98 0.96 rg 0 0 612 792 re f
+0.79 0.28 0.12 rg 60 699 32 4 re f
+BT /Body 11 Tf 0.59 0.22 0.09 rg 60 718 Td (CODESS CAFE  /  STUDY NOTES) Tj ET
+BT /Body 12 Tf 0.11 0.13 0.16 rg 60 673 Td (Prototype resource) Tj ET
+BT /Display 33 Tf 0.11 0.13 0.16 rg 60 621 Td (Review and apply) Tj ET
+BT /Body 14 Tf 0.59 0.22 0.09 rg 60 575 Td (Database Systems) Tj ET
+BT /Display 21 Tf 0.11 0.13 0.16 rg 60 529 Td (Apply the ideas) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 497 Td (Translate an entity-relationship diagram into relational tables. Use) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 476 Td (relational algebra and SQL to filter, join and aggregate data.) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 449 Td (Choose one idea from this document. Write a short explanation, work) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 428 Td (through a small example and check your reasoning against the course) Tj ET
+BT /Body 13 Tf 0.11 0.13 0.16 rg 60 407 Td (outline.) Tj ET
+0.74 0.68 0.62 RG 60 69 m 552 69 l S
+BT /Body 10 Tf 0.11 0.13 0.16 rg 60 49 Td (Original sample material for the Study Hub prototype) Tj ET
+BT /Body 10 Tf 0.11 0.13 0.16 rg 523 49 Td (2 / 2) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000323 00000 n 
+0000000466 00000 n 
+0000002125 00000 n 
+0000002268 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+3476
+%%EOF

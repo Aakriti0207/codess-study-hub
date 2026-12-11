@@ -14,6 +14,10 @@ class ContextualAssistant extends StatefulWidget {
     required this.academicContext,
     required this.section,
     required this.prompts,
+    this.initiallyOpen,
+    this.documentTitle,
+    this.resourceId,
+    this.pageNumber,
   });
 
   final bool desktop;
@@ -21,6 +25,10 @@ class ContextualAssistant extends StatefulWidget {
   final String academicContext;
   final String section;
   final List<String> prompts;
+  final bool? initiallyOpen;
+  final String? documentTitle;
+  final String? resourceId;
+  final int? pageNumber;
 
   @override
   State<ContextualAssistant> createState() => _ContextualAssistantState();
@@ -52,7 +60,7 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
   final _input = TextEditingController();
   final _conversation = ScrollController();
   final _launcherFocus = FocusNode();
-  final _messages = <({String prompt, String section})>[];
+  final _messages = <({String prompt, String context})>[];
   Rect? _window;
   Rect? _gestureWindow;
   Offset? _gestureOrigin;
@@ -69,7 +77,10 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
   void _send(String value) {
     final prompt = value.trim();
     if (prompt.isEmpty) return;
-    setState(() => _messages.add((prompt: prompt, section: widget.section)));
+    final promptContext = widget.documentTitle == null
+        ? '${widget.section} for ${widget.subject}'
+        : '${widget.documentTitle}, page ${widget.pageNumber}';
+    setState(() => _messages.add((prompt: prompt, context: promptContext)));
     _input.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_conversation.hasClients) return;
@@ -192,7 +203,7 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
         return const SizedBox.shrink();
       }
       final desktopWindow = widget.desktop && available.height >= 180;
-      final open = _open ?? widget.desktop;
+      final open = _open ?? widget.initiallyOpen ?? widget.desktop;
       final canShowPanel = available.height >= 145;
       final bounds = Rect.fromLTRB(
         _inset,
@@ -389,6 +400,17 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
                     height: 1.45,
                   ),
                 ),
+                if (widget.documentTitle case final title?) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    'Page ${widget.pageNumber}',
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 Text(
                   'Try a prompt for ${widget.section}',
@@ -437,7 +459,7 @@ class _ContextualAssistantState extends State<ContextualAssistant> {
                         ),
                         const SizedBox(height: 8),
                         SelectableText(
-                          'Mock reply · This demo recorded your ${message.section} prompt for ${widget.subject}.',
+                          'Mock reply · This demo recorded your prompt for ${message.context}.',
                           style: const TextStyle(
                             color: AppColors.muted,
                             height: 1.45,

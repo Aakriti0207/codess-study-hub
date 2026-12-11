@@ -16,6 +16,7 @@ const navigationDestinations = [
     label: 'Contributions',
     icon: Icons.add_circle_outline_rounded,
   ),
+  (path: '/saved', label: 'Saved Resources', icon: Icons.star_outline_rounded),
   (path: '/profile', label: 'Profile', icon: Icons.person_outline_rounded),
 ];
 

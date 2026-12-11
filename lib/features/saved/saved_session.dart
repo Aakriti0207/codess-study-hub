@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../data/repositories/saved_resource_repository.dart';
+
+import 'mock_auth.dart';
+
+class SavedSession extends StatefulWidget {
+  const SavedSession({super.key, required this.child});
+
+  final Widget child;
+
+  static SavedSessionState of(BuildContext context) => maybeOf(context)!;
+
+  static SavedSessionState? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SavedScope>()?.session;
+
+  @override
+  State<SavedSession> createState() => SavedSessionState();
+}
+
+class SavedSessionState extends State<SavedSession> {
+  late final _preferences = SharedPreferences.getInstance();
+  late final auth = MockAuth(_preferences);
+  late final SavedResourceRepository repository = MockSavedResourceRepository(
+    _preferences,
+  );
+  Set<String> savedIds = {};
+  bool loading = true;
+  bool unavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    auth.addListener(_refresh);
+    repository.addListener(_refresh);
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      await auth.restore();
+    } catch (_) {
+      if (mounted) setState(() => unavailable = true);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _refresh() async {
+    final user = auth.userId;
+    try {
+      final ids = user == null ? <String>{} : await repository.read(user);
+      if (mounted) setState(() => savedIds = ids);
+    } catch (_) {
+      if (mounted) setState(() => unavailable = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    auth.dispose();
+    repository.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _SavedScope(session: this, child: widget.child);
+}
+
+class _SavedScope extends InheritedWidget {
+  const _SavedScope({required this.session, required super.child});
+
+  final SavedSessionState session;
+
+  @override
+  bool updateShouldNotify(_SavedScope oldWidget) => true;
+}

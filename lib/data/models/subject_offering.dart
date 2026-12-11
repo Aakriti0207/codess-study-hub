@@ -30,11 +30,3 @@ class SubjectOffering {
   final List<String> syllabus;
   final bool hasLab;
 }
-
-class StudyResource {
-  const StudyResource(this.title, this.detail, this.preview);
-
-  final String title;
-  final String detail;
-  final String preview;
-}

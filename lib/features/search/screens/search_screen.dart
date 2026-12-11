@@ -24,9 +24,13 @@ class SearchScreen extends StatelessWidget {
         semester >= 1 &&
         semester <= 8;
     final results = query.isNotEmpty
-        ? searchOfferings(query)
+        ? const AcademicRepository().searchOfferings(query)
         : browsing
-        ? browseOfferings(institution!, branch!, semester)
+        ? const AcademicRepository().browseOfferings(
+            institution!,
+            branch!,
+            semester,
+          )
         : const [];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
